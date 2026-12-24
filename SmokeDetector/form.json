@@ -1,1 +1,87 @@
-
+{
+    "elements": [
+        {
+            "type": "ExpansionPanel",
+            "caption": "Trigger-Variablen (externe Auslösung / Kopplung)",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Wählen Sie eine oder mehrere Variablen aus. Wenn eine Variable TRUE wird (oder bei Integer/Float > 0), wird der Alarmzustand ausgelöst."
+                },
+                {
+                    "type": "List",
+                    "name": "TriggerVariables",
+                    "caption": "Trigger-Variablen",
+                    "rowCount": 5,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Variable",
+                            "name": "VariableID",
+                            "width": "auto",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "Beschreibung",
+                            "name": "Label",
+                            "width": "220px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Optionale Zigbee2MQTT / Ziel-Variablen für Aktionen",
+            "items": [
+                {
+                    "type": "SelectVariable",
+                    "name": "TestCommandVariableID",
+                    "caption": "Variable für Test-Befehl (optional)"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "MuteCommandVariableID",
+                    "caption": "Variable für Mute / Stummschalten (optional)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "MirrorTriggerToSmoke",
+                    "caption": "Externen Trigger auf 'Rauch / Alarm' spiegeln"
+                }
+            ]
+        }
+    ],
+    "actions": [
+        {
+            "type": "Button",
+            "caption": "Testalarm auslösen",
+            "onClick": "HSD_TriggerTest($id);"
+        },
+        {
+            "type": "Button",
+            "caption": "Alarm stummschalten",
+            "onClick": "HSD_MuteAlarm($id);"
+        },
+        {
+            "type": "Button",
+            "caption": "Externen Trigger zurücksetzen",
+            "onClick": "HSD_ResetExternalTrigger($id);"
+        }
+    ],
+    "status": [
+        {
+            "code": 102,
+            "icon": "active",
+            "caption": "Instanz aktiv"
+        }
+    ]
+}
