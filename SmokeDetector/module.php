@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-class SmokeDetector extends IPSModuleStrict
+class HeimanRauchmelder extends IPSModuleStrict
 {
     public function Create(): void
     {
