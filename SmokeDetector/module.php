@@ -33,7 +33,7 @@ class HeimanRauchmelder extends IPSModuleStrict
         $this->RegisterVariableString('FaultState', 'Fehlerstatus', '', 60);
         $this->RegisterVariableBoolean('HeartbeatIndicator', 'Heartbeat-Indikator', '', 70);
         $this->RegisterVariableBoolean('Interconnectable', 'Vernetzbar', '', 80);
-        $this->RegisterVariableInteger('LastSeen', 'Zuletzt gesehen', '~UnixTimestampMilliseconds', 90);
+        $this->RegisterVariableInteger('LastSeen', 'Zuletzt gesehen', '~UnixTimestamp', 90);
         $this->RegisterVariableString('LinkAvailable', 'Link verfügbar', '', 100);
         $this->RegisterVariableInteger('LinkQuality', 'Linkqualität (LQI)', '', 110);
         $this->RegisterVariableString('Muted', 'Stummgeschaltet', '', 120);
