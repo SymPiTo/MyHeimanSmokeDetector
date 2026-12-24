@@ -1,1 +1,10 @@
-
+{
+    "translations": {
+        "de": {
+            "Heiman Rauchmelder": "Heiman Rauchmelder",
+            "Trigger-Variablen (externe Auslösung / Kopplung)": "Trigger-Variablen (externe Auslösung / Kopplung)",
+            "Testalarm auslösen": "Testalarm auslösen",
+            "Alarm stummschalten": "Alarm stummschalten"
+        }
+    }
+}
