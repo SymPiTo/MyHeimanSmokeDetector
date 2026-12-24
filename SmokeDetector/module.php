@@ -2,125 +2,153 @@
 
 declare(strict_types=1);
 
-class HeimanRauchmelder extends IPSModuleStrict
+class HeimanSmokeDetector extends IPSModuleStrict
 {
+    private const IDENT_MAP = [
+        'z2m_ac_status'                 => 'ACStatus',
+        'ac_status'                     => 'ACStatus',
+        'z2m_battery'                   => 'Battery',
+        'battery'                       => 'Battery',
+        'z2m_battery_defect'            => 'BatteryDefect',
+        'battery_defect'                => 'BatteryDefect',
+        'z2m_battery_low'               => 'BatteryLow',
+        'battery_low'                   => 'BatteryLow',
+        'z2m_chamber_contamination'     => 'ChamberContamination',
+        'chamber_contamination'         => 'ChamberContamination',
+        'z2m_fault_state'               => 'FaultState',
+        'fault_state'                   => 'FaultState',
+        'z2m_heartbeat_indicator'       => 'HeartbeatIndicator',
+        'heartbeat_indicator'           => 'HeartbeatIndicator',
+        'z2m_interconnectable'          => 'Interconnectable',
+        'interconnectable'              => 'Interconnectable',
+        'z2m_last_seen'                 => 'LastSeen',
+        'last_seen'                     => 'LastSeen',
+        'z2m_link_available'            => 'LinkAvailable',
+        'link_available'                => 'LinkAvailable',
+        'z2m_linkquality'               => 'LinkQuality',
+        'linkquality'                   => 'LinkQuality',
+        'z2m_muted'                     => 'Muted',
+        'muted'                         => 'Muted',
+        'z2m_restore_reports'           => 'RestoreReports',
+        'restore_reports'               => 'RestoreReports',
+        'z2m_siren_for_automation_only' => 'SirenForAutomationOnly',
+        'siren_for_automation_only'     => 'SirenForAutomationOnly',
+        'z2m_smoke'                     => 'Smoke',
+        'smoke'                         => 'Smoke',
+        'z2m_smoke_level'               => 'SmokeLevel',
+        'smoke_level'                   => 'SmokeLevel',
+        'z2m_smoke_unit'                => 'SmokeUnit',
+        'smoke_unit'                    => 'SmokeUnit',
+        'z2m_supervision_reports'       => 'SupervisionReports',
+        'supervision_reports'           => 'SupervisionReports',
+        'z2m_tamper'                    => 'Tamper',
+        'tamper'                        => 'Tamper',
+        'z2m_temperature'               => 'Temperature',
+        'temperature'                   => 'Temperature',
+        'z2m_temperature_offset'        => 'TemperatureOffset',
+        'temperature_offset'            => 'TemperatureOffset',
+        'z2m_temporary_mute'            => 'TemporaryMute',
+        'temporary_mute'                => 'TemporaryMute',
+        'z2m_test'                      => 'Test',
+        'test'                          => 'Test',
+        'z2m_trouble'                   => 'Trouble',
+        'trouble'                       => 'Trouble',
+    ];
+
     public function Create(): void
     {
         parent::Create();
 
-        // Kachel-Visualisierung (HTML-SDK) aktivieren
         $this->SetVisualizationType(1);
 
-        // Konfigurationseigenschaften
+        $this->RegisterPropertyInteger('SourceInstanceID', 0);
+        $this->RegisterPropertyBoolean('ForwardActionsToSource', true);
         $this->RegisterPropertyString('TriggerVariables', '[]');
-        $this->RegisterPropertyInteger('TestCommandVariableID', 0);
-        $this->RegisterPropertyInteger('MuteCommandVariableID', 0);
-        $this->RegisterPropertyBoolean('MirrorTriggerToSmoke', true);
 
-        // Interne Status-Attribute für die Kachel
         $this->RegisterAttributeBoolean('ExternalTriggerActive', false);
-        $this->RegisterAttributeString('LastPayloadJson', '{}');
-
-        // Eigene Profile anlegen (falls nicht vorhanden)
-        $this->EnsureProfiles();
-
-        // Alle Zigbee-Variablen registrieren
-        $this->RegisterVariableBoolean('ACStatus', 'Netzstrom (AC)', '~Switch', 10);
-        $this->RegisterVariableInteger('Battery', 'Batterie', '~Battery.100', 20);
-        $this->RegisterVariableBoolean('BatteryDefect', 'Batteriedefekt', '~Alert', 30);
-        $this->RegisterVariableBoolean('BatteryLow', 'Batterie schwach', '~Alert', 40);
-        $this->RegisterVariableString('ChamberContamination', 'Kammerverschmutzung', '', 50);
-        $this->RegisterVariableString('FaultState', 'Fehlerstatus', '', 60);
-        $this->RegisterVariableBoolean('HeartbeatIndicator', 'Heartbeat-Indikator', '', 70);
-        $this->RegisterVariableBoolean('Interconnectable', 'Vernetzbar', '', 80);
-        $this->RegisterVariableInteger('LastSeen', 'Zuletzt gesehen', '~UnixTimestamp', 90);
-        $this->RegisterVariableString('LinkAvailable', 'Link verfügbar', '', 100);
-        $this->RegisterVariableInteger('LinkQuality', 'Linkqualität (LQI)', '', 110);
-        $this->RegisterVariableString('Muted', 'Stummgeschaltet', '', 120);
-        $this->RegisterVariableBoolean('RestoreReports', 'Restore Reports', '', 130);
-        $this->RegisterVariableString('SirenForAutomationOnly', 'Sirene (nur Automation)', '', 140);
-        $this->RegisterVariableBoolean('Smoke', 'Rauch / Alarm', 'HM.Alarm', 150);
-        $this->RegisterVariableFloat('SmokeLevel', 'Rauchpegel', 'HM.SmokeLevel', 160);
-        $this->RegisterVariableString('SmokeUnit', 'Rauch-Einheit', '', 170);
-        $this->RegisterVariableBoolean('SupervisionReports', 'Supervision Reports', '', 180);
-        $this->RegisterVariableBoolean('Tamper', 'Sabotage (Tamper)', '~Alert', 190);
-        $this->RegisterVariableFloat('Temperature', 'Temperatur', '~Temperature', 200);
-        $this->RegisterVariableFloat('TemperatureOffset', 'Temperatur-Offset', '~Temperature', 210);
-        $this->RegisterVariableBoolean('TemporaryMute', 'Temporär stumm', '', 220);
-        $this->RegisterVariableBoolean('Test', 'Testalarm', 'HM.Alarm', 230);
-        $this->RegisterVariableBoolean('Trouble', 'Störung (Trouble)', '~Alert', 240);
-
-        // Zusatzvariable für externen Trigger-Status
-        $this->RegisterVariableBoolean('ExternalTrigger', 'Externer Trigger', 'HM.Alarm', 250);
-
-        // Aktionen für Kachel-Buttons aktivieren
-        $this->EnableAction('Test');
-        $this->EnableAction('MutedAction');
+        $this->RegisterAttributeBoolean('ManualMuteActive', false);
+        $this->RegisterAttributeBoolean('ManualTestActive', false);
     }
 
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
-        // Bestehende Message-Registrierungen entfernen und neu setzen
         $this->UnregisterAllMessages();
-        $triggerIds = $this->GetTriggerVariableIDs();
-        foreach ($triggerIds as $varId) {
-            if ($varId > 0 && IPS_VariableExists($varId)) {
-                $this->RegisterMessage($varId, VM_UPDATE);
+
+        $sourceId = $this->ReadPropertyInteger('SourceInstanceID');
+        $sourceValid = $sourceId > 0 && IPS_InstanceExists($sourceId);
+        $this->SetStatus($sourceValid ? 102 : 201);
+
+        if ($sourceValid) {
+            foreach (array_keys($this->GetSourceVariableMap($sourceId)) as $sourceVarId) {
+                $this->RegisterMessage($sourceVarId, VM_UPDATE);
             }
         }
 
-        // Initialen Trigger-Zustand prüfen
-        $this->EvaluateTriggers();
+        foreach ($this->GetTriggerVariableIDs() as $triggerId) {
+            if ($triggerId > 0 && IPS_VariableExists($triggerId)) {
+                $this->RegisterMessage($triggerId, VM_UPDATE);
+            }
+        }
+
+        $this->EvaluateTriggers(false);
         $this->PushVisualizationUpdate();
     }
 
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
-        if ($Message === VM_UPDATE && in_array($SenderID, $this->GetTriggerVariableIDs(), true)) {
-            $this->EvaluateTriggers();
+        if ($Message !== VM_UPDATE) {
+            return;
         }
+
+        $sourceId = $this->ReadPropertyInteger('SourceInstanceID');
+        $map = ($sourceId > 0 && IPS_InstanceExists($sourceId))
+            ? $this->GetSourceVariableMap($sourceId)
+            : [];
+
+        if (isset($map[$SenderID])) {
+            if ($map[$SenderID] === 'Smoke' && (bool)GetValue($SenderID)) {
+                $this->WriteAttributeBoolean('ManualMuteActive', false);
+            }
+            $this->PushVisualizationUpdate();
+            return;
+        }
+
+        if (in_array($SenderID, $this->GetTriggerVariableIDs(), true)) {
+            $this->EvaluateTriggers(true);
+        }
+    }
+
+    public function SyncFromSource(): void
+    {
+        $this->PushVisualizationUpdate();
     }
 
     public function GetVisualizationTile(): string
     {
         $html = file_get_contents(__DIR__ . '/module.html');
-        if ($html === false) {
-            return '';
-        }
-        return $html;
+        return $html === false ? '' : $html;
     }
 
     public function RequestAction(string $Ident, mixed $Value): void
     {
-        switch ($Ident) {
-            case 'Test':
-            case 'TriggerTest':
-                $this->TriggerTest();
-                break;
-
-            case 'Mute':
-            case 'MutedAction':
-                $this->MuteAlarm();
-                break;
-
-            case 'ResetTrigger':
-                $this->ResetExternalTrigger();
-                break;
-
-            default:
-                throw new Exception('Unbekannte Aktion: ' . $Ident);
-        }
+        match ($Ident) {
+            'Test', 'TriggerTest' => $this->TriggerTest(),
+            'Mute', 'MutedAction' => $this->MuteAlarm(),
+            default => throw new Exception('Unbekannte Aktion: ' . $Ident),
+        };
     }
 
     public function TriggerTest(): void
     {
-        $this->SetValue('Test', true);
+        $this->WriteAttributeBoolean('ManualTestActive', true);
 
-        $cmdVarId = $this->ReadPropertyInteger('TestCommandVariableID');
-        if ($cmdVarId > 0 && IPS_VariableExists($cmdVarId)) {
-            $this->SendCommandToVariable($cmdVarId, true);
+        if ($this->ReadPropertyBoolean('ForwardActionsToSource')) {
+            $varId = $this->FindSourceVariableByKeys(['test', 'siren_for_automation_only']);
+            if ($varId > 0) {
+                $this->WriteToSourceVariable($varId, true);
+            }
         }
 
         $this->PushVisualizationUpdate();
@@ -129,119 +157,128 @@ class HeimanRauchmelder extends IPSModuleStrict
     public function MuteAlarm(): void
     {
         $this->WriteAttributeBoolean('ExternalTriggerActive', false);
-        $this->SetValue('ExternalTrigger', false);
-        $this->SetValue('Smoke', false);
-        $this->SetValue('Test', false);
-        $this->SetValue('TemporaryMute', true);
-        $this->SetValue('Muted', 'muted');
+        $this->WriteAttributeBoolean('ManualTestActive', false);
+        $this->WriteAttributeBoolean('ManualMuteActive', true);
 
-        $cmdVarId = $this->ReadPropertyInteger('MuteCommandVariableID');
-        if ($cmdVarId > 0 && IPS_VariableExists($cmdVarId)) {
-            $this->SendCommandToVariable($cmdVarId, true);
+        if ($this->ReadPropertyBoolean('ForwardActionsToSource')) {
+            $varId = $this->FindSourceVariableByKeys(['muted', 'temporary_mute']);
+            if ($varId > 0) {
+                $this->WriteToSourceVariable($varId, true);
+            }
         }
 
-        $this->PushVisualizationUpdate();
-    }
-
-    public function ResetExternalTrigger(): void
-    {
-        $this->WriteAttributeBoolean('ExternalTriggerActive', false);
-        $this->SetValue('ExternalTrigger', false);
-        if ($this->ReadPropertyBoolean('MirrorTriggerToSmoke')) {
-            $this->SetValue('Smoke', false);
-        }
         $this->PushVisualizationUpdate();
     }
 
     /**
-     * Aktualisiert alle Zigbee-Variablen aus einem JSON-Payload (z. B. Zigbee2MQTT / MQTT).
+     * @return array<int, string> [sourceVarId => targetKey]
      */
-    public function UpdateFromJson(string $JsonPayload): void
+    private function GetSourceVariableMap(int $sourceId): array
     {
-        $data = json_decode($JsonPayload, true);
-        if (!is_array($data)) {
+        $map = [];
+        foreach (IPS_GetChildrenIDs($sourceId) as $childId) {
+            if (!IPS_VariableExists($childId)) {
+                continue;
+            }
+            $obj = IPS_GetObject($childId);
+            $ident = strtolower(trim((string)($obj['ObjectIdent'] ?? '')));
+            $name = strtolower(trim((string)($obj['ObjectName'] ?? '')));
+
+            foreach (self::IDENT_MAP as $key => $targetKey) {
+                if ($ident === $key || str_contains($ident, $key) || $name === $key) {
+                    $map[$childId] = $targetKey;
+                    break;
+                }
+            }
+        }
+        return $map;
+    }
+
+    private function FindSourceVariableByTarget(string $targetKey): int
+    {
+        $sourceId = $this->ReadPropertyInteger('SourceInstanceID');
+        if ($sourceId <= 0 || !IPS_InstanceExists($sourceId)) {
+            return 0;
+        }
+        foreach ($this->GetSourceVariableMap($sourceId) as $sourceVarId => $mappedTarget) {
+            if ($mappedTarget === $targetKey) {
+                return $sourceVarId;
+            }
+        }
+        return 0;
+    }
+
+    private function FindSourceVariableByKeys(array $keys): int
+    {
+        $sourceId = $this->ReadPropertyInteger('SourceInstanceID');
+        if ($sourceId <= 0 || !IPS_InstanceExists($sourceId)) {
+            return 0;
+        }
+        $map = $this->GetSourceVariableMap($sourceId);
+        foreach ($map as $sourceVarId => $mappedTarget) {
+            $key = array_search($mappedTarget, self::IDENT_MAP, true);
+            if ($key !== false) {
+                $normalizedKey = preg_replace('/^z2m_/i', '', (string)$key) ?? (string)$key;
+                if (in_array(strtolower($normalizedKey), $keys, true)) {
+                    return $sourceVarId;
+                }
+            }
+        }
+        return 0;
+    }
+
+    private function ReadSourceValue(string $targetKey, mixed $default): mixed
+    {
+        $varId = $this->FindSourceVariableByTarget($targetKey);
+        if ($varId <= 0 || !IPS_VariableExists($varId)) {
+            return $default;
+        }
+        $val = GetValue($varId);
+        if ($targetKey === 'LastSeen') {
+            $ts = (int)$val;
+            if ($ts > 9999999999) {
+                $ts = (int)floor($ts / 1000);
+            }
+            return $ts;
+        }
+        return $val;
+    }
+
+    private function WriteToSourceVariable(int $varId, bool $value): void
+    {
+        $sourceId = $this->ReadPropertyInteger('SourceInstanceID');
+        if ($sourceId <= 0 || !IPS_InstanceExists($sourceId)) {
             return;
         }
 
-        $this->WriteAttributeString('LastPayloadJson', $JsonPayload);
+        $obj = IPS_GetObject($varId);
+        $ident = (string)($obj['ObjectIdent'] ?? '');
+        $var = IPS_GetVariable($varId);
 
-        if (array_key_exists('ac_status', $data)) {
-            $this->SetValue('ACStatus', (bool)$data['ac_status']);
-        }
-        if (array_key_exists('battery', $data)) {
-            $this->SetValue('Battery', (int)$data['battery']);
-        }
-        if (array_key_exists('battery_defect', $data)) {
-            $this->SetValue('BatteryDefect', (bool)$data['battery_defect']);
-        }
-        if (array_key_exists('battery_low', $data)) {
-            $this->SetValue('BatteryLow', (bool)$data['battery_low']);
-        }
-        if (array_key_exists('chamber_contamination', $data)) {
-            $this->SetValue('ChamberContamination', (string)$data['chamber_contamination']);
-        }
-        if (array_key_exists('fault_state', $data)) {
-            $this->SetValue('FaultState', (string)$data['fault_state']);
-        }
-        if (array_key_exists('heartbeat_indicator', $data)) {
-            $this->SetValue('HeartbeatIndicator', (bool)$data['heartbeat_indicator']);
-        }
-        if (array_key_exists('interconnectable', $data)) {
-            $this->SetValue('Interconnectable', (bool)$data['interconnectable']);
-        }
-        if (array_key_exists('last_seen', $data)) {
-            $this->SetValue('LastSeen', (int)$data['last_seen']);
-        }
-        if (array_key_exists('link_available', $data)) {
-            $this->SetValue('LinkAvailable', (string)$data['link_available']);
-        }
-        if (array_key_exists('linkquality', $data)) {
-            $this->SetValue('LinkQuality', (int)$data['linkquality']);
-        }
-        if (array_key_exists('muted', $data)) {
-            $this->SetValue('Muted', (string)$data['muted']);
-        }
-        if (array_key_exists('restore_reports', $data)) {
-            $this->SetValue('RestoreReports', (bool)$data['restore_reports']);
-        }
-        if (array_key_exists('siren_for_automation_only', $data)) {
-            $this->SetValue('SirenForAutomationOnly', (string)$data['siren_for_automation_only']);
-        }
-        if (array_key_exists('smoke', $data)) {
-            $this->SetValue('Smoke', (bool)$data['smoke']);
-        }
-        if (array_key_exists('smoke_level', $data)) {
-            $this->SetValue('SmokeLevel', (float)$data['smoke_level']);
-        }
-        if (array_key_exists('smoke_unit', $data)) {
-            $this->SetValue('SmokeUnit', (string)$data['smoke_unit']);
-        }
-        if (array_key_exists('supervision_reports', $data)) {
-            $this->SetValue('SupervisionReports', (bool)$data['supervision_reports']);
-        }
-        if (array_key_exists('tamper', $data)) {
-            $this->SetValue('Tamper', (bool)$data['tamper']);
-        }
-        if (array_key_exists('temperature', $data)) {
-            $this->SetValue('Temperature', (float)$data['temperature']);
-        }
-        if (array_key_exists('temperature_offset', $data)) {
-            $this->SetValue('TemperatureOffset', (float)$data['temperature_offset']);
-        }
-        if (array_key_exists('temporary_mute', $data)) {
-            $this->SetValue('TemporaryMute', (bool)$data['temporary_mute']);
-        }
-        if (array_key_exists('test', $data)) {
-            $this->SetValue('Test', (bool)$data['test']);
-        }
-        if (array_key_exists('trouble', $data)) {
-            $this->SetValue('Trouble', (bool)$data['trouble']);
+        $cleanKey = strtolower(preg_replace('/^z2m_/i', '', $ident) ?? $ident);
+
+        $payload = match ($var['VariableType']) {
+            VARIABLETYPE_BOOLEAN => $value,
+            VARIABLETYPE_INTEGER => $value ? 1 : 0,
+            VARIABLETYPE_STRING  => match ($cleanKey) {
+                'muted'                     => $value ? 'muted' : 'normal',
+                'siren_for_automation_only' => $value ? 'alarm' : 'stop',
+                default                     => $value ? 'ON' : 'OFF',
+            },
+            default => $value,
+        };
+
+        if ($ident !== '' && @IPS_RequestAction($sourceId, $ident, $payload) !== false) {
+            return;
         }
 
-        $this->PushVisualizationUpdate();
+        if (function_exists('Z2M_SendCommand')) {
+            $jsonPayload = json_encode([$cleanKey => $payload], JSON_THROW_ON_ERROR);
+            @Z2M_SendCommand($sourceId, $jsonPayload);
+        }
     }
 
-    private function EvaluateTriggers(): void
+    private function EvaluateTriggers(bool $resetMuteOnTrigger): void
     {
         $triggered = false;
         foreach ($this->GetTriggerVariableIDs() as $varId) {
@@ -249,35 +286,20 @@ class HeimanRauchmelder extends IPSModuleStrict
                 continue;
             }
             $val = GetValue($varId);
-            if (is_bool($val) && $val) {
-                $triggered = true;
-                break;
-            }
-            if ((is_int($val) || is_float($val)) && $val > 0) {
-                $triggered = true;
-                break;
-            }
-            if (is_string($val) && in_array(strtolower(trim($val)), ['1', 'true', 'on', 'alarm', 'smoke'], true)) {
+            if ((is_bool($val) && $val) || ((is_int($val) || is_float($val)) && $val > 0)) {
                 $triggered = true;
                 break;
             }
         }
 
         $this->WriteAttributeBoolean('ExternalTriggerActive', $triggered);
-        $this->SetValue('ExternalTrigger', $triggered);
-
-        if ($triggered && $this->ReadPropertyBoolean('MirrorTriggerToSmoke')) {
-            $this->SetValue('Smoke', true);
-            $this->SetValue('Muted', 'normal');
-            $this->SetValue('TemporaryMute', false);
+        if ($triggered && $resetMuteOnTrigger) {
+            $this->WriteAttributeBoolean('ManualMuteActive', false);
         }
-
         $this->PushVisualizationUpdate();
     }
 
-    /**
-     * @return int[]
-     */
+    /** @return int[] */
     private function GetTriggerVariableIDs(): array
     {
         $rows = json_decode($this->ReadPropertyString('TriggerVariables'), true);
@@ -294,50 +316,28 @@ class HeimanRauchmelder extends IPSModuleStrict
         return array_values(array_unique($ids));
     }
 
-    private function SendCommandToVariable(int $VariableID, bool $Value): void
-    {
-        $var = IPS_GetVariable($VariableID);
-        $payload = match ($var['VariableType']) {
-            VARIABLETYPE_BOOLEAN => $Value,
-            VARIABLETYPE_INTEGER => $Value ? 1 : 0,
-            VARIABLETYPE_STRING  => $Value ? 'ON' : 'OFF',
-            default              => $Value,
-        };
-        @RequestAction($VariableID, $payload);
-    }
-
     private function UnregisterAllMessages(): void
     {
-        $list = $this->GetMessageList();
-        foreach ($list as $senderId => $messages) {
+        foreach ($this->GetMessageList() as $senderId => $messages) {
             foreach ($messages as $message) {
                 $this->UnregisterMessage((int)$senderId, (int)$message);
             }
         }
     }
 
-    private function EnsureProfiles(): void
-    {
-        if (!IPS_VariableProfileExists('HM.Alarm')) {
-            IPS_CreateVariableProfile('HM.Alarm', VARIABLETYPE_BOOLEAN);
-            IPS_SetVariableProfileAssociation('HM.Alarm', false, 'OK', '', 0x2E7D32);
-            IPS_SetVariableProfileAssociation('HM.Alarm', true, 'ALARM', '', 0xC62828);
-        }
-        if (!IPS_VariableProfileExists('HM.SmokeLevel')) {
-            IPS_CreateVariableProfile('HM.SmokeLevel', VARIABLETYPE_FLOAT);
-            IPS_SetVariableProfileDigits('HM.SmokeLevel', 2);
-            IPS_SetVariableProfileText('HM.SmokeLevel', '', ' dB/m');
-        }
-    }
-
     private function PushVisualizationUpdate(): void
     {
-        $smoke = (bool)@$this->GetValue('Smoke');
-        $test = (bool)@$this->GetValue('Test');
-        $external = $this->ReadAttributeBoolean('ExternalTriggerActive');
-        $trouble = (bool)@$this->GetValue('Trouble')
-            || (bool)@$this->GetValue('BatteryDefect')
-            || (bool)@$this->GetValue('Tamper');
+        $mutedBySource = (string)$this->ReadSourceValue('Muted', 'normal') === 'muted'
+            || (bool)$this->ReadSourceValue('TemporaryMute', false);
+        $muted = $mutedBySource || $this->ReadAttributeBoolean('ManualMuteActive');
+
+        $smoke = !$muted && (bool)$this->ReadSourceValue('Smoke', false);
+        $external = !$muted && $this->ReadAttributeBoolean('ExternalTriggerActive');
+        $test = !$muted && ((bool)$this->ReadSourceValue('Test', false) || $this->ReadAttributeBoolean('ManualTestActive'));
+
+        $trouble = (bool)$this->ReadSourceValue('Trouble', false)
+            || (bool)$this->ReadSourceValue('BatteryDefect', false)
+            || (bool)$this->ReadSourceValue('Tamper', false);
 
         $statusText = 'Normal';
         $statusLevel = 'ok';
@@ -350,22 +350,24 @@ class HeimanRauchmelder extends IPSModuleStrict
         } elseif ($trouble) {
             $statusText = 'STÖRUNG';
             $statusLevel = 'trouble';
+        } elseif ($muted) {
+            $statusText = 'STUMM';
+            $statusLevel = 'ok';
         }
 
         $state = [
-            'battery'        => (int)@$this->GetValue('Battery'),
-            'batteryLow'     => (bool)@$this->GetValue('BatteryLow'),
-            'statusText'     => $statusText,
-            'statusLevel'    => $statusLevel,
-            'alarm'          => $smoke || $test || $external,
-            'smokeLevel'     => number_format((float)@$this->GetValue('SmokeLevel'), 2, '.', ''),
-            'smokeUnit'      => (string)@$this->GetValue('SmokeUnit') ?: 'dB/m',
-            'temperature'    => number_format((float)@$this->GetValue('Temperature'), 2, '.', ''),
-            'trouble'        => $trouble,
-            'faultState'     => (string)@$this->GetValue('FaultState'),
-            'muted'          => (string)@$this->GetValue('Muted'),
-            'temporaryMute'  => (bool)@$this->GetValue('TemporaryMute'),
-            'linkQuality'    => (int)@$this->GetValue('LinkQuality'),
+            'battery'       => (int)$this->ReadSourceValue('Battery', 0),
+            'batteryLow'    => (bool)$this->ReadSourceValue('BatteryLow', false),
+            'statusText'    => $statusText,
+            'statusLevel'   => $statusLevel,
+            'alarm'         => $smoke || $test || $external,
+            'smokeLevel'    => number_format((float)$this->ReadSourceValue('SmokeLevel', 0.0), 2, '.', ''),
+            'smokeUnit'     => (string)$this->ReadSourceValue('SmokeUnit', 'dB/m') ?: 'dB/m',
+            'temperature'   => number_format((float)$this->ReadSourceValue('Temperature', 0.0), 2, '.', ''),
+            'trouble'       => $trouble,
+            'faultState'    => (string)$this->ReadSourceValue('FaultState', 'normal'),
+            'muted'         => $muted ? 'muted' : 'normal',
+            'temporaryMute' => $muted,
         ];
 
         $this->UpdateVisualizationValue(json_encode($state, JSON_THROW_ON_ERROR));

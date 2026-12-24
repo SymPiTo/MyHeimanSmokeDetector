@@ -1,6 +1,6 @@
 {
     "id": "{1ACF243A-B472-F672-1DA5-36348D25F643}",
-    "name": "HeimanRauchmelder",
+    "name": "HeimanSmokeDetector",
     "type": 3,
     "vendor": "PiTo",
     "aliases": [

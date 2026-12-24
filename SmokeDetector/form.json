@@ -2,6 +2,22 @@
     "elements": [
         {
             "type": "ExpansionPanel",
+            "caption": "Zigbee-Quellinstanz (bestehendes Gerät)",
+            "items": [
+                {
+                    "type": "SelectInstance",
+                    "name": "SourceInstanceID",
+                    "caption": "Zigbee-Geräteinstanz"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "ForwardActionsToSource",
+                    "caption": "Test- und Mute-Aktionen an die Quellinstanz weiterleiten"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
             "caption": "Trigger-Variablen (externe Auslösung / Kopplung)",
             "items": [
                 {
@@ -37,44 +53,23 @@
                     ]
                 }
             ]
-        },
-        {
-            "type": "ExpansionPanel",
-            "caption": "Optionale Zigbee2MQTT / Ziel-Variablen für Aktionen",
-            "items": [
-                {
-                    "type": "SelectVariable",
-                    "name": "TestCommandVariableID",
-                    "caption": "Variable für Test-Befehl (optional)"
-                },
-                {
-                    "type": "SelectVariable",
-                    "name": "MuteCommandVariableID",
-                    "caption": "Variable für Mute / Stummschalten (optional)"
-                },
-                {
-                    "type": "CheckBox",
-                    "name": "MirrorTriggerToSmoke",
-                    "caption": "Externen Trigger auf 'Rauch / Alarm' spiegeln"
-                }
-            ]
         }
     ],
     "actions": [
         {
             "type": "Button",
+            "caption": "Kachel aus Quellinstanz aktualisieren",
+            "onClick": "HM_SyncFromSource($id);"
+        },
+        {
+            "type": "Button",
             "caption": "Testalarm auslösen",
-            "onClick": "HSD_TriggerTest($id);"
+            "onClick": "HM_TriggerTest($id);"
         },
         {
             "type": "Button",
             "caption": "Alarm stummschalten",
-            "onClick": "HSD_MuteAlarm($id);"
-        },
-        {
-            "type": "Button",
-            "caption": "Externen Trigger zurücksetzen",
-            "onClick": "HSD_ResetExternalTrigger($id);"
+            "onClick": "HM_MuteAlarm($id);"
         }
     ],
     "status": [
@@ -82,6 +77,11 @@
             "code": 102,
             "icon": "active",
             "caption": "Instanz aktiv"
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "Quellinstanz fehlt oder existiert nicht"
         }
     ]
 }
