@@ -59,17 +59,17 @@
         {
             "type": "Button",
             "caption": "Kachel aus Quellinstanz aktualisieren",
-            "onClick": "HM_SyncFromSource($id);"
+            "onClick": "HSD_SyncFromSource($id);"
         },
         {
             "type": "Button",
             "caption": "Testalarm auslösen",
-            "onClick": "HM_TriggerTest($id);"
+            "onClick": "HSD_TriggerTest($id);"
         },
         {
             "type": "Button",
             "caption": "Alarm stummschalten",
-            "onClick": "HM_MuteAlarm($id);"
+            "onClick": "HSD_MuteAlarm($id);"
         }
     ],
     "status": [
