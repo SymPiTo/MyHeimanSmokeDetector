@@ -1,1 +1,224 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --tile-bg: var(--card-color, #1e2229);
+            --tile-fg: var(--content-color, #f3f5f8);
+            --accent: var(--accent-color, #3b82f6);
+            --on-accent: var(--on-accent-color, #ffffff);
+            --err: var(--error-color, #dc2626);
+            --on-err: var(--on-error-color, #ffffff);
+            --fs: var(--font-size, 14px);
+        }
 
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: var(--margin-top, 10px) var(--margin-side, 12px) var(--margin-bottom, 10px);
+            font-family: Poppins, system-ui, -apple-system, sans-serif;
+            font-size: var(--fs);
+            color: var(--tile-fg);
+            background: transparent;
+        }
+
+        .tile {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            height: 100%;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.85em;
+            letter-spacing: 0.03em;
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.45);
+        }
+
+        .badge.alarm {
+            background: var(--err);
+            color: var(--on-err);
+            border-color: transparent;
+            animation: pulse 1.1s infinite;
+        }
+
+        .badge.test {
+            background: rgba(245, 158, 11, 0.25);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.6);
+        }
+
+        .badge.trouble {
+            background: rgba(239, 68, 68, 0.22);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.55);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .metric {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+
+        .metric-label {
+            font-size: 0.75em;
+            opacity: 0.75;
+        }
+
+        .metric-value {
+            font-size: 1.05em;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: auto;
+        }
+
+        button {
+            border: none;
+            border-radius: 10px;
+            padding: 9px 10px;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 0.85em;
+            cursor: pointer;
+            transition: opacity 0.15s ease, transform 0.08s ease;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-test {
+            background: var(--accent);
+            color: var(--on-accent);
+        }
+
+        .btn-mute {
+            background: rgba(255, 255, 255, 0.14);
+            color: var(--tile-fg);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-mute.active-alarm {
+            background: var(--err);
+            color: var(--on-err);
+            border-color: transparent;
+        }
+    </style>
+</head>
+<body>
+    <div class="tile">
+        <div class="header">
+            <strong>Heiman Rauchmelder</strong>
+            <span id="statusBadge" class="badge">Normal</span>
+        </div>
+
+        <div class="grid">
+            <div class="metric">
+                <div class="metric-label">Batterie</div>
+                <div id="batteryVal" class="metric-value">100 %</div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">Alarm</div>
+                <div id="alarmVal" class="metric-value">Aus</div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">Smoke Level</div>
+                <div id="smokeLevelVal" class="metric-value">0.00 dB/m</div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">Temperatur</div>
+                <div id="tempVal" class="metric-value">19.14 °C</div>
+            </div>
+            <div class="metric" style="grid-column: span 2;">
+                <div class="metric-label">Trouble / Status</div>
+                <div id="troubleVal" class="metric-value">Nein (normal)</div>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button id="btnTest" class="btn-test" type="button">Testalarm</button>
+            <button id="btnMute" class="btn-mute" type="button">Stummschalten</button>
+        </div>
+    </div>
+
+    <script>
+        function handleMessage(data) {
+            if (!data) return;
+            let state = data;
+            if (typeof data === 'string') {
+                try { state = JSON.parse(data); } catch (_) { return; }
+            }
+
+            const badge = document.getElementById('statusBadge');
+            badge.textContent = state.statusText ?? 'Normal';
+            badge.className = 'badge ' + (state.statusLevel === 'alarm' ? 'alarm' : state.statusLevel === 'test' ? 'test' : state.statusLevel === 'trouble' ? 'trouble' : '');
+
+            const batLow = state.batteryLow ? ' (Schwach)' : '';
+            document.getElementById('batteryVal').textContent = (state.battery ?? 0) + ' %' + batLow;
+            document.getElementById('alarmVal').textContent = state.alarm ? 'AKTIV' : 'Aus';
+            document.getElementById('smokeLevelVal').textContent = (state.smokeLevel ?? '0.00') + ' ' + (state.smokeUnit ?? 'dB/m');
+            document.getElementById('tempVal').textContent = (state.temperature ?? '0.00') + ' °C';
+
+            const troubleText = state.trouble
+                ? 'JA (' + (state.faultState || 'Störung') + ')'
+                : 'Nein (' + (state.faultState || 'normal') + ')';
+            document.getElementById('troubleVal').textContent = troubleText;
+
+            const btnMute = document.getElementById('btnMute');
+            btnMute.classList.toggle('active-alarm', Boolean(state.alarm));
+            btnMute.textContent = (state.temporaryMute || state.muted === 'muted') ? 'Stumm aktiv' : 'Stummschalten';
+        }
+
+        document.getElementById('btnTest').addEventListener('click', () => {
+            window.ipsMessage?.({ action: 'TriggerTest' });
+        });
+
+        document.getElementById('btnMute').addEventListener('click', () => {
+            window.ipsMessage?.({ action: 'Mute' });
+        });
+
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'value') {
+                handleMessage(event.data.value);
+            } else if (event.data) {
+                handleMessage(event.data);
+            }
+        });
+    </script>
+</body>
+</html>
